@@ -1,0 +1,90 @@
+import pygame
+
+# 1. Inicialización y configuración de la escena (Pág. 37)
+pygame.init()
+
+# Paleta de colores (puedes usar las que te dieron)
+LIGHT_BLUE = (200, 255, 255) # Color de fondo
+YELLOW = (255, 255, 0)       # Color de las tarjetas
+DARK_BLUE = (80, 80, 255)    # Color del borde
+BLACK = (0, 0, 0)            # Color del texto
+
+# Crear escena 500x500 y rellenar con color
+mw = pygame.display.set_mode((500, 500))
+mw.fill(LIGHT_BLUE)
+
+# Crear temporizador
+clock = pygame.time.Clock()
+
+# 2. Clase Area (Pág. 49-51)
+class Area():
+    def __init__(self, x=0, y=0, width=10, height=10, color=None):
+        self.rect = pygame.Rect(x, y, width, height)
+        self.fill_color = color
+
+    def color(self, new_color):
+        self.fill_color = new_color
+
+    def fill(self):
+        pygame.draw.rect(mw, self.fill_color, self.rect)
+
+    def outline(self, frame_color, thickness):
+        pygame.draw.rect(mw, frame_color, self.rect, thickness)
+
+# 3. Clase Label (Derivada de Area) (Pág. 58-64)
+class Label(Area):
+    def set_text(self, text, fsize=30, text_color=BLACK):
+        # Crea la imagen del texto con la fuente Verdana
+        self.image = pygame.font.SysFont('verdana', fsize).render(text, True, text_color)
+
+    def draw(self, shift_x=0, shift_y=0):
+        # Primero dibuja el rectángulo (método de la clase Area)
+        self.fill()
+        # Luego coloca el texto encima, con un pequeño desplazamiento para que quede centrado
+        mw.blit(self.image, (self.rect.x + shift_x, self.rect.y + shift_y))
+
+# 4. Crear el conjunto de 4 tarjetas (Pág. 68)
+cards = []
+num_cards = 4
+x = 70 # Coordenada X inicial (según tu enunciado)
+y = 170 # Coordenada Y inicial
+
+for i in range(num_cards):
+    # Creamos una tarjeta amarilla de 70x100
+    card = Label(x, y, 70, 100, YELLOW)
+    
+    # Le establecemos el texto "CLICK"
+    card.set_text('CLICK', 25) # Tamaño de fuente 25 para que quepa bien
+    
+    # Añadimos la tarjeta a la lista
+    cards.append(card)
+    
+    # Aumentamos X para la siguiente tarjeta: 70 (ancho) + 30 (distancia) = 100
+    x += 100 
+
+# 5. Ciclo del juego (Pág. 34)
+running = True
+while running:
+    # Manejo de eventos para cerrar la ventana
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+
+    # IMPORTANTE: Volver a pintar el fondo en cada frame para borrar el frame anterior
+    mw.fill(LIGHT_BLUE)
+
+    # Dibujar todas las tarjetas de la lista
+    for card in cards:
+        # El shift_x y shift_y centran el texto dentro de la tarjeta
+        # Ancho tarjeta: 70, texto aprox 50 -> shift_x = 10
+        # Alto tarjeta: 100, texto aprox 30 -> shift_y = 35
+        card.draw(10, 35) 
+        
+        # Dibujar el borde morado (grosor 4) encima de la tarjeta
+        card.outline(DARK_BLUE, 4) 
+
+    # Actualizar la escena y establecer FPS
+    pygame.display.update()
+    clock.tick(40)
+
+pygame.quit()

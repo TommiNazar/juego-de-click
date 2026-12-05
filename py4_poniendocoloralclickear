@@ -1,0 +1,174 @@
+import pygame
+import random
+
+# 1. Inicialización y configuración de la escena
+pygame.init()
+
+# Paleta de colores
+LIGHT_BLUE = (200, 255, 255) 
+YELLOW = (255, 255, 0)       
+DARK_BLUE = (80, 80, 255)    
+BLACK = (0, 0, 0)            
+GREEN = (0, 255, 51)         
+LIGHT_RED = (250, 128, 114)  
+
+# Crear escena 500x500
+mw = pygame.display.set_mode((500, 500))
+mw.fill(LIGHT_BLUE)
+clock = pygame.time.Clock()
+
+# 2. Clase Area
+class Area():
+    def __init__(self, x=0, y=0, width=10, height=10, color=None):
+        self.rect = pygame.Rect(x, y, width, height)
+        self.fill_color = color
+
+    def color(self, new_color):
+        self.fill_color = new_color
+
+    def fill(self):
+        pygame.draw.rect(mw, self.fill_color, self.rect)
+
+    def outline(self, frame_color, thickness):
+        pygame.draw.rect(mw, frame_color, self.rect, thickness)
+        
+    def collidepoint(self, point):
+        return self.rect.collidepoint(point)
+
+# 3. Clase Label (CORREGIDA)
+class Label(Area):
+    # Agregamos el __init__ para preparar la propiedad image
+    def __init__(self, x=0, y=0, width=10, height=10, color=None):
+        super().__init__(x, y, width, height, color)
+        self.image = None # Nace sin imagen de texto
+
+    def set_text(self, text, fsize=30, text_color=BLACK):
+        self.image = pygame.font.SysFont('verdana', fsize).render(text, True, text_color)
+
+    def draw(self, shift_x=0, shift_y=0):
+        self.fill()
+        # Solo intenta dibujar el texto si self.image existe
+        if self.image is not None:
+            mw.blit(self.image, (self.rect.x + shift_x, self.rect.y + shift_y))
+
+# 4. Crear el conjunto de 4 tarjetas
+cards = []
+num_cards = 4
+x = 70 
+y = 170 
+
+for i in range(num_cards):
+    card = Label(x, y, 70, 100, YELLOW)
+    # Ya NO le ponemos el texto acá, para que nazcan vacías
+    cards.append(card)
+    x += 100 
+
+# --- VARIABLES DEL JUEGO ---
+score = 0
+goal = 5
+game_time = 10 
+start_time = pygame.time.get_ticks() 
+
+wait = 0
+click = -1
+clicked_this_round = False 
+
+feedback_index = -1
+feedback_color = YELLOW
+feedback_timer = 0
+
+font = pygame.font.SysFont('verdana', 20)
+big_font = pygame.font.SysFont('verdana', 40)
+
+game_state = "playing" 
+
+# 5. Ciclo del juego
+running = True
+while running:
+    # --- MANEJO DE EVENTOS ---
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+            
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            if game_state == "playing":
+                mouse_pos = event.pos
+                for i in range(num_cards):
+                    if cards[i].collidepoint(mouse_pos):
+                        feedback_index = i
+                        feedback_timer = 10 
+                        
+                        if (i + 1) == click and not clicked_this_round:
+                            score += 1
+                            clicked_this_round = True
+                            feedback_color = GREEN
+                            wait = 0 
+                        else:
+                            feedback_color = LIGHT_RED
+                        break
+
+    # --- LÓGICA DEL JUEGO ---
+    if game_state == "playing":
+        elapsed_time = (pygame.time.get_ticks() - start_time) / 1000
+        time_left = game_time - elapsed_time
+
+        if time_left <= 0:
+            if score >= goal:
+                game_state = "win"
+            else:
+                game_state = "lose"
+        elif score >= goal:
+            game_state = "win"
+
+        # Temporizador para mostrar el "CLICK!"
+        if wait == 0:
+            wait = 20
+            click = random.randint(1, num_cards)
+            clicked_this_round = False
+        else:
+            wait -= 1
+
+    # --- RENDERIZADO (DIBUJADO) ---
+    mw.fill(LIGHT_BLUE)
+
+    # Textos de estadísticas
+    if game_state == "playing":
+        time_text = font.render(f"Time: {max(0, int(time_left))}", True, BLACK)
+        score_text = font.render(f"Points: {score}", True, BLACK)
+        mw.blit(time_text, (20, 20))
+        mw.blit(score_text, (380, 20))
+
+    # Dibujar las tarjetas
+    for i in range(num_cards):
+        card = cards[i]
+        card.color(YELLOW) # Color base
+
+        # Si la tarjeta tiene efecto de acierto/error, cambiamos su color
+        if feedback_timer > 0 and feedback_index == i:
+            card.color(feedback_color)
+        
+        # Si es la tarjeta activa (donde debe aparecer el CLICK!)
+        if (i + 1) == click and game_state == "playing":
+            card.set_text('CLICK!', 20) # Le ponemos el texto
+            card.draw(10, 40)           # Dibujamos la tarjeta CON el texto
+            card.outline(DARK_BLUE, 4)
+        else:
+            card.fill()                 # Dibujamos la tarjeta VACÍA
+            card.outline(DARK_BLUE, 4)
+
+    # Reducir el temporizador de color
+    if feedback_timer > 0:
+        feedback_timer -= 1
+
+    # Mensajes de fin de juego
+    if game_state == "win":
+        win_text = big_font.render("¡¡¡Ganaste!!!", True, GREEN)
+        mw.blit(win_text, (100, 250))
+    elif game_state == "lose":
+        lose_text = big_font.render("¡¡Se acabó el tiempo!!", True, LIGHT_RED)
+        mw.blit(lose_text, (40, 250))
+
+    pygame.display.update()
+    clock.tick(40)
+
+pygame.quit()
